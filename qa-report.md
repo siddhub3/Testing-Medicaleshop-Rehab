@@ -266,3 +266,179 @@
   - **Phase 7:** Trust & Content pages *(confirm 404s, verify Lumina Inc. / `(123) 456-7890` / duplicated links)*
   - **Phase 8:** Technical, Accessibility (keyboard, focus, contrast, alt text, labels, 200% zoom) & SEO
   - **Final Wrap-Up:** Top 10 fixes by customer impact, quick wins, and full coverage table
+
+---
+
+## Phase 5: Cart, Quote & Checkout Findings
+
+*Tested Desktop (`1440x900` settled) and Mobile (`390x844`). Stopped cleanly before entering any real payment details, submitting any quote/order, or clicking `Pay now`. Checkout Step 1 used placeholder `qatest@example.com` only to reach shipping/tax/payment validation without submitting an order.*
+
+> **Note on P0-003 (Cart Drawer settled at `1440x900`):** After 1.5s settle, Cart drawer anchored at `x: 675, y: 0, width: 448, height: 938` (within `body` width `1113px`; Close button at `x: 1075, y: 16`) and closed cleanly on `Escape`.
+
+| ID | Severity | Page URL | Device | Persona | Summary |
+|---|---|---|---|---|---|
+| P5-001 | **High** | `/cart?type=cart` | Desktop 1440px | All | **Line-item `"Item total"` bug & qty update race:** `"Item total"` shows unit price (`$196.63` for Qty 2; `$984.00` for Qty 2) instead of `qty × unit price`. Updating `1 -> 2` leaves `Decrease (-)` disabled, `Item total` unchanged, and Summary Subtotal stale until reload. |
+| P5-002 | **High** | `/checkout` | Desktop 1440px | All | **Checkout validation & auto-fill bugs:** Invalid phone `"12345"` is **accepted** despite `"10 digit number required"` hint; valid ZIP `06604` leaves `City *` unselected (`"Select City"`) despite auto-fill hint; changing ZIP `06604 -> 123` leaves **stale `County = "Fairfield County"`**; `Address Line 1 *` lacks `for=` label; native HTML5 tooltip overlapped by sticky header. |
+| P5-003 | **High** | `/cart?type=quote` -> `/login?redirectUrl=newquote` | Desktop / Mobile | Parent / Therapist / Buyer | **Forced login on quote submission:** Clicking `"Submit Quote Request"` redirects to `/login?redirectUrl=newquote` with no guest quote submission option. |
+| P5-004 | **High** | `/cart` & `/cart?type=quote` | Mobile 390px | Parent / Caregiver / Low-Vision | **Sticky bar & widget collisions:** Floating Accessibility button covers `"Total"` label and touches `Secure Checkout` / `Move to Cart`; floating Chat button overlaps `$196.63` / `$2,919.00` total & chevron; sticky header occludes `"Selected Items (0) / Total Items (1)"` on `/cart`; Qty (`32x32`) and action (`28px` high) targets fall below `44x44px`. |
+| P5-005 | **High** | `/cart` & `/cart?type=quote` | Desktop / Mobile | All | **Slow hydration & empty-state flash:** Initial `/cart` showed `"Your Cart is Empty"` while 4 `POST /api/graphql` requests aborted (`status: 0`); `/cart?type=quote` took **6.13s** to hydrate and flashed empty draft-quote state; mobile `/cart?type=quote` briefly flashed desktop `1113px` width. |
+| P5-006 | **Medium** | `/checkout` & `/cart` | Desktop 1440px | Buyer / Caregiver | **Payment option mismatch:** Homepage advertises **Afterpay**, **FSA/HSA**, and **Purchase Orders**; empty `/cart` shows **PayPal Pay Later** & **FSA/HSA**; populated `/cart` shows **none**; Checkout Step 6 offers only **Card, PayPal, Amazon Pay** (no Afterpay, PO, or FSA/HSA option/badge). |
+| P5-007 | **Medium** | `/cart` (Drawer & Coupons) | Desktop 1440px | All | Toast `"Product added to cart"` overlaps `"View Cart"` button inside drawer; Coupons drawer renders partially off-screen right and shows `"No Promotions Available"` even while `15OFFMES` (`-$290.25`) is applied; promo input lacks clear (`X`) button. |
+| P5-008 | **Medium** | `/cart`, `/cart?type=quote`, Cart Drawer | Desktop 1440px | Therapist / Buyer | **Variant visibility & copy/count bugs:** Variants hidden in Cart drawer and collapsed behind `"Customizations (2)"` on `/cart` & quote cart; Summary counts distinct lines (`3 items`) vs drawer counting units (`5 items`); `"Subtotal (1 items)"` grammar bug; Quote delete modal heading says `"Remove Item from Cart"`; Cart delete modal lacks explicit `"Cancel"` button and undo; `"Share"` text slightly clipped. |
+| P5-009 | **Medium** | `/leckey-pal-classroom-seat.html`, `/checkout` | Desktop 1440px | All | Floating chat prompt occluded `Blue` dropdown option on Leckey PAL until dismissed; sticky header clipped `"Secure Checkout"` heading on scroll; top PDP CTA turned disabled `"Customize and Buy"` after adding Etac Swift to cart; header nav overlapped `"Promotions"` at `1440x900` (`body` width `1113px`). |
+| P5-010 | **Low** | `/cart` & `/cart?type=quote` | Desktop 1440px | All | Quantity `9999` clamps to `1000` (`$200,533.00` total, persists on reload); header `"Your Quotes"` has no badge count; no inline `"Move to Quote"` per line item; no tax/shipping estimate on `/cart`; Checkout Step 6 logs `"WebSocket is already in CLOSING or CLOSED state."`. |
+
+### Verified Working in Phase 5
+- Settled Cart drawer closes on `Escape`.
+- `0` and `-1` quantities clamp safely back to `1` on blur.
+- Cart & Quote Cart persistence survives `location.reload()`.
+- Invalid promo code `QATESTINVALID` returns clear error (`"Invalid or expired coupon code."`).
+- Guest checkout IS available (`Continue as Guest` alongside `Sign In`), with live CT tax calculation (`$12.49` / `6.35%` -> `$209.12` total, `$0.00` shipping), Terms checkbox enforcement, and Stripe Elements loading cleanly (Card, PayPal, Amazon Pay).
+- Mobile `/cart` & `/cart?type=quote` settle at `380px` width with zero steady horizontal overflow.
+
+---
+
+## Phase 7: Trust & Content Audit Findings
+
+*Read-only audit across Desktop (`1440px`), Tablet (`768px–1023px`), and Mobile (`390px`). Current audit date: `2026-12-28`.*
+
+### Verified Footer Breakpoints (`1440`, `1280`, `1024`, `1023`, `992`, `991`, `768`, `767`, `640`, `390`)
+- **`>=1024px` (Desktop):** `"Copyright © 2026 Medicaleshop Inc. All Rights Reserved"` + clickable `<a href="tel:8665636812">(866) 563-6812</a>` (13 visible + 16 hidden empty `href=""` links).
+- **`768px–1023px` (Tablet, `data-device-layout="tablet"` / `hidden md:max-lg:block`):** **`"Copyright © 2026 Lumina Inc. All Rights Reserved"`** + non-clickable `<span>` **`"(123) 456-7890"`** overlapped by chat button (12 visible + 17 hidden/empty `href=""` links).
+- **`<=767px` (Mobile):** Only 5-item bottom bar (`Home`, `Menu`, `Category`, `Account`, `Cart`). No copyright, phone, or policy links (4 visible links + 25 hidden links).
+
+### Routes Returning HTTP 404 (20 Confirmed)
+- **Footer / Login-linked (7):** `/about-us`, `/our-promise`, `/faq`, `/terms-conditions` *(also linked from `/login` "Terms of Use")*, `/privacy-and-security` *(also linked from `/login` "Privacy Policy")*, `/product-services`, `/our-policies`.
+- **Homepage Promo Modal / CTAs / Common Alternates (13):** `/payment-plan`, `/b2b`, `/fsa-eligible`, `/reorder-terms-and-conditions`, `/about`, `/privacy-policy`, `/terms`, `/terms-of-service`, `/faqs`, `/shipping-policy`, `/returns`, `/return-policy`, `/warranty`.
+
+| ID | Severity | Page URL | Device | Persona | Summary |
+|---|---|---|---|---|---|
+| P7-001 | **Critical** | `/terms-conditions`, `/privacy-and-security`, `/fsa-eligible`, `/reorder-terms-and-conditions` (+ 16 trust/policy routes) | All | Buyer / Caregiver | **20 trust, legal, and policy URLs return HTTP 404**, including `/terms-conditions` & `/privacy-and-security` linked from `/login` and footer, and `/fsa-eligible` & `/reorder-terms-and-conditions` linked from the promo modal. Only `/contact-us` resolves (`200`). |
+| P7-002 | **High** | `https://www.medicaleshop.rehab/` (`768px–1023px`) | Tablet `768px–1023px` | All | Confirmed exact breakpoint (`hidden md:max-lg:block`, `data-device-layout="tablet"`): displays **`"Copyright © 2026 Lumina Inc. All Rights Reserved"`** and non-clickable **`"(123) 456-7890"`** overlapped by floating chat icon. |
+| P7-003 | **High** | `https://www.medicaleshop.rehab/` (`"Celebrate with Savings"` & Deals) | Desktop / Mobile | Buyer / Caregiver | **Live discount % contradicts promo copy:** Copy claims `15%` off R82 Crocodile (actual **`10%`**, `$659.70/$733.00`), `7%` off Leckey PAL (actual **`20%`**, `$896/$1,120`), and `7%` off Etac Swift Mobil-2 (actual **`46%`**, `$1,052.50/$1,949.97`). Deals tiles also claim `"R82 Flat 15% OFF"` & `"Leckey Flat 15% OFF"`. |
+| P7-004 | **High** | `https://www.medicaleshop.rehab/contact-us` | Desktop 1440px | Buyer / Caregiver | Embedded Google Maps iframe renders as a **solid black box** with `PLACES_GET_PLACE` `PERMISSION_DENIED` console error; **no business hours** listed; iframe `title` typo `"loacation"`; contact-card phone `(866) 563-6812` is plain text (not `tel:`). *(Valid address `87 Danbury Road Unit 1, New Milford, CT 06776` & email `csteam@medicaleshop.com`.)* |
+| P7-005 | **Medium** | `https://www.medicaleshop.rehab/` (Top Header) | Desktop 1440px | Buyer | `"Promotions"` and `"B2B"` labels in the top header are **non-interactive `<span>` elements** (clicking does nothing). |
+| P7-006 | **Medium** | `https://www.medicaleshop.rehab/brands` | Desktop 1440px | Therapist / Buyer | **3 of 24 Page-1 brands leak raw CSS or HTML entities in DOM/`innerText`:** `Comfort Company` (raw CSS rule), `Bestcare Lifts` (`&amp;`), `Clinton Industries` (`&rsquo;`, `&amp;`). Also `/brands` List view overlaps `"Medical Equipment"` with `"Promotions B2B (866) 563-6812"`. |
+| P7-007 | **Low** | `https://www.medicaleshop.rehab/` (Footer) | All | All / SEO | Footer contains **29 `<a>` elements** across responsive wrappers, including `16–17` empty `href=""` placeholder links (zero social media links configured). |
+
+### Verified Clean in Phase 7
+- No unsupported medical/clinical claims (`"cures"`, `"prevents disease"`, unverified `"FDA approved"`) found on audited pages/PDPs.
+- `/category` (`9` categories) and `/brands/comfort-company` detail page render without CSS/HTML entity leaks.
+- `"Happy NEW YEAR 2027"` banner matches upcoming New Year relative to `2026-12-28`.
+- `contact-us` displays consistent real address (`87 Danbury Road Unit 1, New Milford, Connecticut, 06776`), email (`csteam@medicaleshop.com`), and phone (`(866) 563-6812`).
+
+---
+
+## Phase 8: Technical, Accessibility & SEO Audit Findings
+
+*Read-only audit across 6 URLs representing all 5 page types: Homepage (`/`), Search (`/s?q=shower+chair`), Category (`/category/adaptive-strollers-and-pushchairs`), PDP (`/leckey-pal-classroom-seat.html`), Login (`/login`), and Contact Us (`/contact-us`).*
+
+### Page Load Timing & Technical Matrix (Desktop `1440x900`)
+| Page | HTTP | DCL / Load | Overflow (`1440` / `768` / `390`) | Notable Technical Issue |
+|---|---:|---:|---|---|
+| Homepage (`/`) | 200 | 612 / 1604 ms | `0px` / `0px` / `0px` | `knownagents.com/tracker.js` 404; aborted GraphQL & `_rsc` prefetches; mobile `390px` logo disappeared |
+| Search (`/s?q=shower+chair`) | 200 | 769 / 1341 ms | `0px` / `0px` / `0px` | `knownagents.com` 404; aborted GraphQL; empty hidden `<h1>`, 0 `<h2>` |
+| Category (`adaptive-strollers-and-pushchairs`) | 200 | 176 / 841 ms | `0px` / `0px` / `0px` | `knownagents.com` 404; aborted GraphQL; JSON-LD `/category/category/` + Ormesa leaked `$3284.27` |
+| PDP (`leckey-pal-classroom-seat.html`) | 200 | 559 / 916 ms | `0px` / `0px` / `0px` | 6 aborted `_rsc` prefetches; 8 missing `alt` imgs; Excel CSS leaked in JSON-LD |
+| Login (`/login`) | 200 | 485 / 1101 ms | `0px` / `0px` / `0px` | `knownagents.com` 404; aborted GraphQL/GA; **2 visible `<h1>`s** |
+| Contact Us (`/contact-us`) | 200 | 828 / 1314 ms | `0px` / `0px` / `0px` | `PLACES_GET_PLACE PERMISSION_DENIED`; delayed request-card hydration CLS; **0 `<h1>` & 0 `<h2>`** |
+
+| ID | Severity | Page URL | Device | Persona | Summary |
+|---|---|---|---|---|---|
+| P8-001 | **High** | `/`, `/leckey-pal-classroom-seat.html`, `/s`, `/contact-us` | Desktop / A11y | Low-Vision / Keyboard | **Keyboard navigation blockers:** No Skip-to-content link (Tab 1 hits bottom-left a11y button); Search auto-opens Recent Searches forcing **11 extra Tab stops** and **stays open** obscuring content when tabbing past it; top utility links tab **right-to-left**; PDP variant buttons use `outline-hidden` with no visible focus ring, lack `aria-expanded`, and do not close on `Escape`. |
+| P8-002 | **High** | `/s?q=shower+chair`, `/leckey-pal-classroom-seat.html`, `/contact-us` | Desktop / A11y | Low-Vision / Screen Reader | **Missing accessible labels & alt text:** **16 visible Search filter checkboxes** have NO accessible name; Contact `Phone number` input lacks `<label>`/`aria-label` (7 request cards are clickable `<div>`s); PDP Q&A sort combobox unlabeled; 10 PDP variant buttons share `"Select an option…"` without `aria-labelledby`; **8 PDP images missing `alt`** (4 visible feature images). |
+| P8-003 | **High** | `/`, `/s`, `/category/*`, `/contact-us`, PDP | Desktop / Mobile | Low-Vision / All | **Floating widget & header collisions:** Accessibility button overlaps filter checkboxes (Search & Category), `Email Address *` input (`Contact Us`), `Home` bottom tab (`390px`), and hero arrows; Chat/Top buttons overlap `Customize Your Product` edge (`PDP`); mobile `390px` header dropped `Company Logo` (blank teal bar); `768px` header clips after `Patient Lifts`. |
+| P8-004 | **High** | `/`, `/s`, `/leckey-pal-classroom-seat.html` | Mobile / Desktop | Low-Vision | **WCAG contrast failures & 200% zoom crowding:** Mobile `Cancel search` icon is **`1.00:1`** (white on white); Search placeholder `text-muted-foreground/70` is **`2.95:1`**; Disabled Login `Continue` is **`2.64:1`**. At 200% zoom (`720x450`), fixed header + bottom bar + floating widgets leave only `~250px` (Homepage) / `~310px` (PDP) usable vertical height. |
+| P8-005 | **Medium** | `/category/adaptive-strollers-and-pushchairs`, `/leckey-pal-classroom-seat.html`, `/` | Desktop / SEO | Search / All | **Broken JSON-LD structured data:** Category `BreadcrumbList` outputs double **`/category/category/...`**; Category `ItemList` marks `"Price Upon Request"` Ormesa New Bug as **`InStock` `$3284.27`**; PDP `Product.description` leaks **raw HTML + Excel `<style>td{...}mso-data-placement:same-cell</style>`** (`gtin14: ""`); Homepage `Organization.sameAs` contains `["","",""]`. |
+| P8-006 | **Medium** | All 6 audited pages | Desktop / SEO | Low-Vision / SEO | **Broken heading hierarchy:** Homepage & Search have empty hidden `<h1>` (Search jumps straight to `<h3>`, 0 `<h2>`); Login has **2 visible `<h1>`s**; Contact Us has **0 `<h1>` & 0 `<h2>`** (starts at `<h3>`); PDP has **9 empty hidden `<h2>`s**. |
+| P8-007 | **Medium** | All 6 audited pages | Desktop / SEO | SEO | **Missing `og:image` & canonicals:** `og:image` missing on **5 of 6 pages** (all except PDP); `<link rel="canonical">` missing on indexable `/contact-us` (plus `/s`, `/login`). Product URLs mix `.html` and non-`.html` slugs; initial SSR nav links expose raw `/category/<uuid>` paths before hydration. |
+| P8-008 | **Low** | All audited pages | Desktop 1440px | Tech | Repeated `404` for `https://knownagents.com/tracker.js?project_key=[REDACTED]`, aborted `POST /api/graphql` (`status: 0`), aborted `_rsc` prefetches, Google Maps `PLACES_GET_PLACE PERMISSION_DENIED` console error on `/contact-us`, and delayed request-card hydration CLS shift on `/contact-us`. |
+
+### Verified Good in Phase 8
+- `<html lang="en">` and `<meta name="viewport" content="width=device-width, initial-scale=1">` (pinch-to-zoom enabled) on all 6 pages.
+- Zero horizontal document overflow across `1440x900`, `768x1024`, `390x844`, and `720x450` (200% zoom simulation).
+- Primary teal CTAs (`#0F4C4C` / white) pass WCAG AAA (**`9.73:1`**); rust/orange CTAs (`#B4532F` / white) pass AA (**`4.98:1`**); body text passes AAA (**`18.5:1`**).
+- Zero canonical tag leaks to `medicaleshop.com`.
+
+---
+
+## Phase 6: Account & Forms Audit Findings
+
+*Tested across Desktop (`1440x900`) and Mobile (`390x844`) with non-real test data (`"QA Test"`, `qa-test-audit@example.com`, `"not-an-email"`, `"12345"`, `"WrongPass!123"`). Final live submissions were withheld (`Not submitted — production hygiene`) to avoid creating spam accounts or sending junk tickets to `csteam@medicaleshop.com`.*
+
+| ID | Severity | Page URL | Device | Persona | Summary |
+|---|---|---|---|---|---|
+| P6-001 | **Critical** | `/contact-us` | Mobile 390px | Parent / Caregiver, Buyer | **Required `Select type of request *` cards do not render visually on mobile** (`0` `<select>` elements), making the Contact Us form unusable/unsubmittable on mobile. Floating chat icon also overlaps `Subject` input. |
+| P6-002 | **High** | `/login` & `/login?step=forgot-password` | Desktop 1440px | Security / All | **User enumeration:** Both pages call `POST /api/graphql` (`emailOrPhoneVerified: null`) and explicitly reveal `"Account not found. Please check your email/phone..."`. |
+| P6-003 | **High** | `/login?step=forgot-password` & `/login` | Desktop 1440px | Returning Customer | **Weak client-side validation:** Forgot password submits `"not-an-email"` directly to GraphQL (`"Account not found"`); `/login` leaves `Continue` enabled for `"123"`, wipes input back to `#email`, and shows `"Account not found"`. |
+| P6-004 | **Medium** | `/login?step=signup` | Desktop / Mobile | All / Low-Vision | `Phone *` marked required visually but lacks HTML `required`/`id`/`aria-label`; newsletter/SMS checkboxes lack `id`/`aria-label`; names don't trim whitespace; no password rules shown upfront; mobile `Create Account` is `36px` tall (eye toggles `40x32`, checkboxes `16x16`). |
+| P6-005 | **Medium** | `/login?step=b2b-signup` | Desktop 1440px | School / Clinic Buyer | 3-step B2B form: `#taxExemptUpload` file input is `0x0` without `tabindex` (unreachable by keyboard); `Tax Number` accepts `"!@#<script>"`; `Phone *` fields lack HTML `required`. *(Zip `06851` cleanly auto-filled `Norwalk, CT`.)* |
+| P6-006 | **Medium** | `/ormesa-new-bug-four-wheel-stroller` | Desktop 1440px | Therapist, Buyer | `"Ask a Question"` modal enables `Continue as Guest` / `Continue with Medicaleshop Rehab` as soon as question text exists — **even when First Name*, Last Name*, and Email* are empty or `"not-an-email"`**. |
+| P6-007 | **Medium** | `/contact-us` | Desktop 1440px | Buyer, Caregiver | Selecting `Orders` reveals raw internal helper string **`"order_number"`** below `Order Number`; Google Map iframe overlaps sticky header on scroll; Accessibility button overlaps left inputs & footer Shopper Approved badge; no `<main>` landmark. |
+| P6-008 | **Medium** | `/login` | Desktop / Mobile | All | `"Browser does not support WebAuthn autofill"` toast occludes `Create Personal Account` / `Create Business Account` on desktop; mobile bottom bar & chat icon overlap them before scrolling; `Terms of Use` (`/terms-conditions`) & `Privacy Policy` (`/privacy-and-security`) return **404**. |
+
+---
+
+# Final Audit Summary (All Phases 0–8 Complete)
+
+## Verified Issue Totals (`qa-issues.csv`)
+- **Total Issues Logged:** **95**
+  - **Critical:** **5** (`P1-001`, `P1-002`, `P2-001`, `P6-001`, `P7-001`)
+  - **High:** **31**
+  - **Medium:** **41**
+  - **Low:** **18**
+- **Breakdown by Phase:** Phase 0 (`15`) | Phase 1 (`14`) | Phase 2 (`12`) | Phase 3 (`10`) | Phase 4 (`11`) | Phase 5 (`10`) | Phase 6 (`8`) | Phase 7 (`7`) | Phase 8 (`8`)
+
+---
+
+## Top 10 Fixes by Customer Impact
+1. **Restore all 20 broken trust, legal, FAQ & policy routes (`HTTP 404`)** (`P1-002`, `P7-001`) — Includes `/about-us`, `/our-promise`, `/faq`, `/terms-conditions`, `/privacy-and-security` (linked from footer & `/login`), `/payment-plan`, `/b2b`, `/fsa-eligible`, `/reorder-terms-and-conditions`. Without policies/terms/privacy/FAQs, buyers cannot trust the site.
+2. **Fix all 8 broken Deals Grid & `"Explore All Deals"` links + Mobile Drawer dead links** (`P1-001`, `P1-003`, `P1-004`) — Add the missing `/category/` prefix to Deals tiles, map Col 4 tiles (`Rifton`, `Convaid`) to unique targets, fix `/b2b`, and replace the 5 dead UUID `TRENDING CATEGORIES` URLs on mobile.
+3. **Fix Mobile Search Dialog stuck open on `Enter` & invisible `Cancel search` icon (`1.00:1`)** (`P2-001`, `P2-002`, `P8-004`) — Currently breaks mobile product discovery completely when a caregiver taps `Enter`.
+4. **Fix Mobile `/contact-us` missing `Select type of request *` cards** (`P6-001`) — Required inquiry type cards do not render on `390px` mobile, blocking Contact submission entirely.
+5. **Remove Tablet (`768px–1023px`) `"Lumina Inc."` copyright & `"(123) 456-7890"` placeholder footer and add Mobile footer** (`P0-001`, `P0-002`, `P7-002`) — Unify footer config across every viewport (`Medicaleshop Inc.`, clickable `(866) 563-6812`).
+6. **Fix `/cart` `"Item total"` unit-price bug, quantity mutation race & slow/flashing empty states** (`P5-001`, `P5-005`) — Show `qty × unitPrice`, synchronize summary/button state on qty change, and render loading skeletons instead of flashing empty cart/quote states.
+7. **Enable Guest Quote Submission + Add `Request Quote` CTA on `"Price Upon Request"` PDPs** (`P4-001`, `P5-003`) — Currently blocks therapists, schools, and caregivers from quoting `Ormesa New Bug` or submitting draft quotes without logging in.
+8. **Fix Checkout & Form validation bugs** (`P5-002`, `P6-002`, `P6-003`, `P4-002`) — Reject invalid 5-digit phones in checkout, auto-select City / reset County on ZIP change, fix silent no-op (`Tumble Forms`) & stuck error border (`Comfort Co M2`), add client-side email validation on Forgot Password, and prevent account enumeration.
+9. **Fix Everyday Search Relevance + Add Sort & Price Filter** (`P2-003`, `P2-004`, `P3-002`) — Fix `"kids toilet seat"` (0 toilet seats returned), `"walker for child"` (adult walkers #1–#3), and plural queries ranking accessories above chairs/wheelchairs; add Sort dropdown & Price Range filter.
+10. **Fix Global Layout Collisions, Keyboard Traps & Missing Accessible Labels** (`P0-005`, `P5-004`, `P8-001`, `P8-002`, `P8-003`) — Offset floating Accessibility & Chat widgets above mobile bottom/sticky bars, restore missing mobile `390px` header logo, fix `1280px`/`1440px` nav overlap, add Skip link, close Recent Searches on Tab-out, add `aria-labelledby`/labels to 16 Search filter checkboxes and Contact Phone input, and add `alt` text to 8 PDP images.
+
+---
+
+## Quick Wins (Low Effort, High Value)
+- Fix literal truncated nav label `<span>Wheelchairs &amp; Mobi...</span>` -> `"Wheelchairs & Mobility"` (`P1-007`).
+- Fix `Bestcare Lifts`, `Clinton Industries`, and `Comfort Company` raw CSS/HTML entity leaks on `/brands` (`P0-010`, `P3-006`, `P7-006`).
+- Replace hardcoded `https://www.medicaleshop.com/...` links across 6 PDPs (15 links), `/brands/comfort-company`, and `/category/school-and-educational-furniture` (`P3-005`, `P4-003`).
+- Hide strikethrough compare-at price whenever `listPrice == salePrice` (fixes all 12 Page-1 Rifton cards + power chairs/lifts) (`P2-005`, `P3-003`).
+- Align `"Celebrate with Savings"` discount copy (`15%`/`7%`) with live prices (`10%`/`20%`/`46%`) (`P7-003`).
+- Fix typos: `"order_number"` on `/contact-us`, iframe `title="...loacation"`, `"Dimension's"`, `4""`, `"Etac Safari"`, `"Showing 1 results"`, `"Subtotal (1 items)"`, Quote delete modal `"Remove Item from Cart"`, and `"cammode"` URL slug (with 301 redirect).
+- Fix `/brands/comfort-company` + Category JSON-LD `/category/category/` double path, hide `Price Upon Request` Ormesa price in JSON-LD, strip Excel CSS from PDP JSON-LD, and remove empty `sameAs: ["","",""]` (`P8-005`).
+- Suppress or remove dead `knownagents.com/tracker.js` (`404`) and fix Google Maps `PLACES_GET_PLACE PERMISSION_DENIED` API key on `/contact-us` (`P7-004`, `P8-008`).
+
+---
+
+## Manual Testing Checklist (Intentionally Not Submitted to Live Production)
+Use a personal throwaway/alias email (e.g., `yourname+qa@gmail.com`) and coordinate with CS if testing live inbox delivery:
+1. **Personal Account Creation & Email Verification (`/login?step=signup`)** — Create account with `"QA Test"`, confirm welcome/verification email arrives, check spam score and link destination.
+2. **Sign In, Wrong Password & Sign Out (`/login`)** — Enter the real registered test email -> verify password step appears -> enter wrong password (confirm error message + rate limiting/lockout) -> enter correct password -> verify account dashboard, order/quote history, wishlist, saved cart merge -> sign out and confirm protected pages redirect back to `/login`.
+3. **Forgot Password Email Delivery (`/login?step=forgot-password`)** — Submit the registered test email -> confirm reset email arrives -> open reset link -> set new password -> verify old password fails and new password works.
+4. **3-Step B2B Application (`/login?step=b2b-signup`)** — Attach a dummy PDF tax certificate -> submit Step 3 -> verify confirmation message and pending-approval state.
+5. **Quote Submission & History (`/cart?type=quote` -> `/quotes`)** — While signed in, submit a 1-item quote labeled `"QA TEST - PLEASE IGNORE"` -> confirm quote number, email confirmation, and visibility in `/quotes` history.
+6. **Contact Us & Ask a Question Delivery (`/contact-us`, Ormesa PDP)** — Submit one test ticket labeled `"QA TEST - PLEASE IGNORE"` -> confirm confirmation message and receipt at `csteam@medicaleshop.com`.
+7. **Final Payment Confirmation (`/checkout`)** — Do **not** test with real cards unless running an authorized sandbox/test transaction with an immediate refund.
+
+---
+
+## Full Coverage Table
+
+| Area | Scope Tested | Result / Notes |
+|---|---|---|
+| **Viewports** | Desktop `1440×900` (and `1280px` / `1024px`), Tablet `768×1024` (plus breakpoint sweep `1023/992/991/767/640`), Mobile `390×844`, 200% zoom (`720×450`) | Full pass across all phases |
+| **Homepage & Nav** | Header, `"All"` drawer (17 categories), 6 main-nav dropdowns (46 subcats), Hero carousel (4 slides), Popular Categories (12), Featured Deals (6), Deals Grid (7), Brand carousel (11), Trending (8), Newsletter, Footer (Desktop/Tablet/Mobile), 404 page, Mobile drawer | Complete |
+| **Search** | Exact names (2), Brands (3), SKUs with/without dashes (3 products), Partial (3), Misspellings (4), Plural vs singular (3 pairs), Everyday terms (5), Empty/whitespace, Nonsense, Special chars & XSS (6), Autocomplete & keyboard, Mobile search dialog | Complete |
+| **Categories & Brands** | `/category` (9 top + 3 extra), `/brands` (142 total, Page 1 deep check), `/brands/rifton`, `/brands/comfort-company`, **all 6 main-nav top categories + 19 subcategories**, deep filter/combo/reset/pagination/view-mode tests on 3 categories, Mobile filter drawer on 2 | Complete |
+| **Product Pages (21)** | Leckey PAL Classroom Seat, Roosevelt Car Seat, Stealth Lightning Stroller, Convaid Cruiser Stroller, Ormesa New Bug (`Price Upon Request`), EasyStand Bantam Medium, R82 Crocodile, Inspired by Drive P Pod, Tumble Forms Deluxe Floor Sitter, Drive Medical Kanga 2G, TiLite TRA, Zinger® Chair, Comfort Company M2 Cushion, Armedica AM-SX1072, Smirthwaite Mobi Changer, Clinton Parallel Bars, Molift 150, Invacare ISA, Etac Swift Shower Chair, Rifton Wave Bath Chair Medium, Convaid Safari Tilt Stroller (`Discontinued`); 6 multi-variant tests, 4+ lightboxes, 3 Mobile PDPs | Complete |
+| **Cart, Quote & Checkout** | Cart drawer (`1440px` settled), `/cart` (qty `1->2`, `0`, `-1`, `9999->1000`, remove, reload persistence, invalid coupon `QATESTINVALID`), `/cart?type=quote` (hydration, qty, remove, reload, submit redirect), `/checkout` Steps 1–6 (guest checkout, ZIP/city/county/phone/email/terms validation, CT tax calc, Stripe Payment Elements — stopped before `Pay now`), Mobile `390px` `/cart` & `/cart?type=quote` | Complete *(Stopped before payment/order submission)* |
+| **Account & Forms** | `/login` (empty, invalid email, invalid phone, unregistered email), `/login?step=forgot-password`, `/login?step=signup`, `/login?step=b2b-signup` (Steps 1–3), `/contact-us` (empty, invalid, `Orders`/`General Assistance` dynamic fields), `/quotes` & `/cart?type=quote` redirects, Ormesa `"Ask a Question"` modal, Mobile `390px` `/login`, `/login?step=signup`, `/contact-us` | Validation & UI complete *(Live submissions & authenticated flows: Not tested — production hygiene; manual checklist above)* |
+| **Trust & Content** | All 7 footer trust links + `/contact-us` + 13 alternate/promo routes, footer breakpoint sweep (`1440`–`390`), discount % audit vs live PDPs, `/brands` leaks, clinical claims check, external link inventory | Complete |
+| **Technical, A11y & SEO** | 6 URLs across all 5 page types: load timing, overflow, console/network errors, keyboard tabbing & focus rings, headings, `alt` text, labels/ARIA, color contrast tokens, 200% zoom (`720×450`), `<title>`, meta description, canonical, `robots`, `og:image`, JSON-LD, URL structure | Complete |
